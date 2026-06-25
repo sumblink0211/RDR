@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Form.com Export URL Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF1F4;
+    --panel:#FFFFFF;
+    --ink:#171A1F;
+    --muted:#646B76;
+    --faint:#9099A4;
+    --line:#E0E4E9;
+    --line-strong:#CDD3DA;
+    --accent:#0E6F7E;
+    --accent-soft:#E3F1F2;
+    --accent-ink:#0A535E;
+    --key:#9A5B16;
+    --val:#0E6F7E;
+    --warn:#B4541A;
+    --ok:#2F7A4D;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(23,26,31,.04),0 6px 24px -12px rgba(23,26,31,.18);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 64px}
+
+  /* Header */
+  header.app{margin-bottom:22px}
+  .brandline{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .glyph{
+    width:26px;height:26px;border-radius:6px;background:var(--ink);
+    display:grid;place-items:center;flex:none;
+  }
+  .glyph::before{content:"";width:12px;height:12px;border:2.5px solid #fff;border-radius:3px;border-right-color:transparent;transform:rotate(-45deg)}
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:.14em;font-size:12px;text-transform:uppercase;color:var(--muted)}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:25px;letter-spacing:-.01em;margin:0 0 4px}
+  .sub{color:var(--muted);max-width:60ch;margin:0}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin:20px 0 16px;background:var(--panel);padding:4px;border-radius:var(--radius);border:1px solid var(--line);width:fit-content}
+  .tab{
+    appearance:none;border:0;background:transparent;cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:13px;color:var(--muted);
+    padding:8px 16px;border-radius:7px;transition:.15s;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);color:#fff}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* Panels / sections */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .section{padding:18px 20px;border-bottom:1px solid var(--line)}
+  .section:last-child{border-bottom:0}
+  .section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+  .section-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);font-weight:500}
+  .section-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+  .section-note{margin-left:auto;font-size:12px;color:var(--faint)}
+
+  /* Fields */
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:1fr 1fr}
+  @media(max-width:560px){.g2{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px}
+  label.lbl{font-size:12px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .req{color:var(--warn);font-size:10px;font-weight:600;letter-spacing:.04em}
+  input[type=text]{
+    font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink);
+    background:#FBFCFD;border:1px solid var(--line-strong);border-radius:7px;padding:9px 11px;width:100%;
+    transition:.15s;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+  input[type=text]::placeholder{color:var(--faint);font-style:normal}
+  input.bad{border-color:var(--warn)}
+  .hint{font-size:11px;color:var(--faint)}
+  .hint.warn{color:var(--warn)}
+  select{
+    font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);background:#FBFCFD;
+    border:1px solid var(--line-strong);border-radius:7px;padding:9px 11px;width:100%;cursor:pointer;
+  }
+  select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  /* Segmented radio */
+  .seg{display:inline-flex;background:#F1F3F6;border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+  .seg label{position:relative}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg span{display:block;font-size:12px;font-weight:500;padding:6px 14px;border-radius:6px;cursor:pointer;color:var(--muted);transition:.12s}
+  .seg input:checked + span{background:#fff;color:var(--accent-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* Checkboxes */
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  @media(max-width:560px){.checks{grid-template-columns:1fr}}
+  .chk{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;transition:.12s}
+  .chk:hover{background:#F6F8FA}
+  .chk.disabled{opacity:.4;pointer-events:none}
+  .chk input{margin:2px 0 0;width:15px;height:15px;accent-color:var(--accent);flex:none;cursor:pointer}
+  .chk .ct{display:flex;flex-direction:column;gap:1px}
+  .chk code{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink)}
+  .chk small{font-size:11px;color:var(--faint);line-height:1.35}
+
+  .toggle-row{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .toggle-row input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+  .toggle-row label{font-size:12px;color:var(--muted);cursor:pointer}
+
+  /* Output */
+  .out{background:#12161B;color:#E6EAEE;border-radius:var(--radius);margin-top:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .out-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #242B33}
+  .out-title{font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8A95A1}
+  .out-actions{display:flex;gap:8px}
+  .btn{
+    appearance:none;border:1px solid #2E3640;background:#1C2229;color:#E6EAEE;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:12px;font-weight:500;padding:7px 14px;border-radius:7px;transition:.12s;
+  }
+  .btn:hover{background:#262E37;border-color:#3A434E}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#0c606e}
+  .url{
+    font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.7;
+    padding:16px;word-break:break-all;white-space:pre-wrap;
+  }
+  .url .base{color:#C7D0D9}
+  .url .q{color:#5A6573}
+  .url .amp{color:#5A6573}
+  .url .key{color:#E0A766}
+  .url .eq{color:#5A6573}
+  .url .val{color:#6FD2C0}
+  .url .ph{color:#C9636B}
+  .out-foot{padding:10px 16px;border-top:1px solid #242B33;font-size:11px;color:#7A8591;display:flex;gap:6px;align-items:center}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.2s;box-shadow:var(--shadow);z-index:10}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--muted);margin-top:10px;padding-left:2px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  pre.code{
+    font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.6;
+    background:#12161B;color:#D7DDE3;border-radius:8px;padding:14px 16px;margin:0;
+    white-space:pre-wrap;word-break:break-word;overflow-x:auto;
+  }
+  .minibtn{
+    border:1px solid var(--line-strong);background:#fff;color:var(--accent);cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:11px;font-weight:500;padding:2px 9px;border-radius:6px;margin-left:8px;transition:.12s;
+  }
+  .minibtn:hover{background:var(--accent-soft);border-color:var(--accent)}
+  .token-ok{display:flex;align-items:center;gap:8px;background:#EAF6EF;border:1px solid #BFE3CD;border-radius:8px;padding:10px 12px}
+  .token-ok code{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ok);font-weight:500;word-break:break-all}
+  .token-bad{color:var(--warn);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div class="brandline">
+      <span class="glyph"></span>
+      <span class="brand">Form.com · Remote Data Retrieval</span>
+    </div>
+    <h1>Export URL Builder</h1>
+    <p class="sub">Fill in the IDs, pick your parameters, and copy the generated link. Covers the <code style="font-family:'JetBrains Mono',monospace;font-size:12px">ExportResults</code> servlet (Excel / CSV / SPSS) and the <code style="font-family:'JetBrains Mono',monospace;font-size:12px">ExportSurveyToXML</code> servlet.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-results" role="tab" aria-selected="true" onclick="switchTab('results')">Results · Excel / CSV / SPSS</button>
+    <button class="tab" id="tab-xml" role="tab" aria-selected="false" onclick="switchTab('xml')">XML Export</button>
+    <button class="tab" id="tab-token" role="tab" aria-selected="false" onclick="switchTab('token')">Get token</button>
+  </div>
+
+  <!-- ============ RESULTS PANEL ============ -->
+  <div class="panel" id="panel-results">
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">01</span>
+        <span class="section-title">Identifiers</span>
+      </div>
+      <div class="grid g2">
+        <div class="field">
+          <label class="lbl" for="r_survey">Survey / Form ID <span class="req">REQUIRED</span></label>
+          <input type="text" id="r_survey" placeholder="e.g. 1207977" oninput="buildResults()">
+          <span class="hint">From the form's Master URL.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="r_report">Report ID <span class="req">REQUIRED</span></label>
+          <input type="text" id="r_report" placeholder="e.g. 41431060 · standard = 1" oninput="buildResults()">
+          <span class="hint">Six-digit ID after the form ID in the report URL. Standard report = 1.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="r_pw">pw <span class="req">REQUIRED</span></label>
+          <input type="text" id="r_pw" placeholder="32-character string" oninput="buildResults()">
+          <span class="hint" id="r_pw_hint">The 32 characters following the report ID in the report URL.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="r_token">access_token</label>
+          <input type="text" id="r_token" placeholder="paste token, or leave blank to append later" oninput="buildResults()">
+          <span class="hint">One-hour, single-use token from getAuthenticationToken.</span>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="r_customdom" onchange="toggleDomain('r')">
+        <label for="r_customdom">Use a custom domain instead of app.form.com</label>
+      </div>
+      <div class="field" id="r_domwrap" style="display:none;margin-top:8px;max-width:340px">
+        <input type="text" id="r_domain" placeholder="reports.yourcompany.com" oninput="buildResults()">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <span class="section-title">Format &amp; Data</span>
+      </div>
+      <div class="grid g2">
+        <div class="field">
+          <label class="lbl">Export to</label>
+          <div class="seg" role="radiogroup" aria-label="Export format">
+            <label><input type="radio" name="r_exportto" value="3" checked onchange="buildResults()"><span>CSV</span></label>
+            <label><input type="radio" name="r_exportto" value="1" onchange="buildResults()"><span>Excel</span></label>
+            <label><input type="radio" name="r_exportto" value="2" onchange="buildResults()"><span>SPSS</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="r_lv">Labels / values</label>
+          <select id="r_lv" onchange="buildResults()">
+            <option value="">— not set —</option>
+            <option value="1">1 · Labels only</option>
+            <option value="2">2 · Values only</option>
+            <option value="3" selected>3 · Both labels and values</option>
+          </select>
+        </div>
+        <div class="field" id="r_encwrap">
+          <label class="lbl" for="r_enc">Encoding <span class="hint" style="font-weight:400">· SPSS only</span></label>
+          <input type="text" id="r_enc" placeholder="e.g. UTF-8, KOI8-R" oninput="buildResults()">
+        </div>
+      </div>
+      <div class="checks" style="margin-top:6px">
+        <label class="chk" id="r_cf_wrap">
+          <input type="checkbox" id="r_compatible" onchange="buildResults()">
+          <span class="ct"><code>compatibleFormat=1</code><small>CSV only. Shapes output for the Upload Responses feature — may change column layout.</small></span>
+        </label>
+        <label class="chk" id="r_xs_wrap">
+          <input type="checkbox" id="r_excelsummary" onchange="buildResults()">
+          <span class="ct"><code>includeExcelSummary</code><small>Excel only. Adds the summary report alongside the row data.</small></span>
+        </label>
+        <label class="chk" id="r_rbr_wrap">
+          <input type="checkbox" id="r_urltorbr" onchange="buildResults()">
+          <span class="ct"><code>includeUrlToRBR</code><small>CSV only. Adds a link to download each individual report by respondent.</small></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="section" id="r_headers_section">
+      <div class="section-head">
+        <span class="section-num">03</span>
+        <span class="section-title">Header &amp; Column Options</span>
+        <span class="section-note">Excel &amp; CSV · checked = <code style="font-family:'JetBrains Mono',monospace">true</code></span>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_references" onchange="buildResults()"><span class="ct"><code>include_references</code><small>Question references in the header.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_qid" onchange="buildResults()"><span class="ct"><code>include_qid</code><small>Question identifiers.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_aid" onchange="buildResults()"><span class="ct"><code>include_aid</code><small>Answer identifiers.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_qtext" onchange="buildResults()"><span class="ct"><code>include_qtext</code><small>Question texts.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_atext" onchange="buildResults()"><span class="ct"><code>include_atext</code><small>Answer texts.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_qcodes" onchange="buildResults()"><span class="ct"><code>include_qcodes</code><small>Question analysis codes.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_rmeta" onchange="buildResults()"><span class="ct"><code>include_rmeta</code><small>Report metadata.</small></span></label>
+        <label class="chk"><input type="checkbox" class="hdr" data-k="include_rid" onchange="buildResults()"><span class="ct"><code>include_rid</code><small>Respondent's system ID.</small></span></label>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="r_explicitfalse" onchange="buildResults()">
+        <label for="r_explicitfalse">Emit <code style="font-family:'JetBrains Mono',monospace">=false</code> for unchecked options (otherwise they're left out)</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ XML PANEL ============ -->
+  <div class="panel" id="panel-xml" style="display:none">
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">01</span>
+        <span class="section-title">What to export</span>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <div class="seg" role="radiogroup" aria-label="Export mode">
+          <label><input type="radio" name="x_mode" value="responses" checked onchange="buildXml()"><span>Form results</span></label>
+          <label><input type="radio" name="x_mode" value="structure" onchange="buildXml()"><span>Form structure</span></label>
+          <label><input type="radio" name="x_mode" value="dm" onchange="buildXml()"><span>Data model / contact mgr</span></label>
+        </div>
+      </div>
+      <div class="grid g2">
+        <div class="field">
+          <label class="lbl" for="x_survey">selectedSurveys (Form ID) <span class="req">REQUIRED</span></label>
+          <input type="text" id="x_survey" placeholder="e.g. 1207977 · or DM/CM ID" oninput="buildXml()">
+        </div>
+        <div class="field" id="x_reportwrap">
+          <label class="lbl" for="x_reporttype">Report</label>
+          <select id="x_reporttype" onchange="buildXml()">
+            <option value="-1">Standard report (-1)</option>
+            <option value="custom">Custom report — enter ID(s)</option>
+          </select>
+        </div>
+        <div class="field" id="x_reportidwrap" style="display:none">
+          <label class="lbl" for="x_reportid">selectedReports (custom ID)</label>
+          <input type="text" id="x_reportid" placeholder="123456 · or 123456,234567" oninput="buildXml()">
+          <span class="hint">Multiple IDs are wrapped automatically as (id,id).</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_token">access_token</label>
+          <input type="text" id="x_token" placeholder="paste token, or leave blank to append later" oninput="buildXml()">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="x_customdom" onchange="toggleDomain('x')">
+        <label for="x_customdom">Use a custom domain instead of app.form.com</label>
+      </div>
+      <div class="field" id="x_domwrap" style="display:none;margin-top:8px;max-width:340px">
+        <input type="text" id="x_domain" placeholder="reports.yourcompany.com" oninput="buildXml()">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <span class="section-title">Output &amp; filters</span>
+      </div>
+      <div class="grid g2">
+        <div class="field">
+          <label class="lbl">Output</label>
+          <div class="seg" role="radiogroup" aria-label="plain">
+            <label><input type="radio" name="x_plain" value="1" checked onchange="buildXml()"><span>Text (plain=1)</span></label>
+            <label><input type="radio" name="x_plain" value="0" onchange="buildXml()"><span>ZIP (plain=0)</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl">Responses</label>
+          <div class="seg" role="radiogroup" aria-label="completesOnly">
+            <label><input type="radio" name="x_completes" value="true" checked onchange="buildXml()"><span>Completed only</span></label>
+            <label><input type="radio" name="x_completes" value="false" onchange="buildXml()"><span>All</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_snapshot">snapshotId</label>
+          <input type="text" id="x_snapshot" placeholder="any unique string, e.g. abc123" oninput="buildXml()">
+          <span class="hint">Used for caching. Reuse pulls the same cached data.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_ver">Version (ver)</label>
+          <select id="x_ver" onchange="buildXml()">
+            <option value="">— not set (= ver=1) —</option>
+            <option value="1">1 · current structure</option>
+            <option value="2">2 · changed structure</option>
+            <option value="latest">latest</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_from">dateFrom</label>
+          <input type="text" id="x_from" placeholder="10/10/2010" oninput="buildXml()">
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_to">dateTo</label>
+          <input type="text" id="x_to" placeholder="05/10/2011" oninput="buildXml()">
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_fmt">dateFormat</label>
+          <input type="text" id="x_fmt" placeholder="MM/dd/yyyy · default yyyy-MM-dd" oninput="buildXml()">
+        </div>
+        <div class="field">
+          <label class="lbl" for="x_datemod">dateModified</label>
+          <select id="x_datemod" onchange="buildXml()">
+            <option value="">— not set (by_respondent) —</option>
+            <option value="by_respondent">by_respondent</option>
+            <option value="by_admin">by_admin</option>
+            <option value="by_any">by_any</option>
+          </select>
+          <span class="hint">Needs dateFrom, dateTo and ver=latest to take effect.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">03</span>
+        <span class="section-title">Extra flags</span>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" id="x_rbrlink" onchange="buildXml()"><span class="ct"><code>rbrLink=true</code><small>Link to the report by respondents (+ RbrPdfLink for PDF).</small></span></label>
+        <label class="chk"><input type="checkbox" id="x_uniqueurl" onchange="buildXml()"><span class="ct"><code>includeUniqueUrl</code><small>Includes surveyUniqueUrl in the output.</small></span></label>
+        <label class="chk" id="x_htmlwrap"><input type="checkbox" id="x_html" onchange="buildXml()"><span class="ct"><code>ignoreHtmlTags=true</code><small>Keep HTML tags in answer choice labels (unchecked = plain text / false).</small></span></label>
+        <label class="chk"><input type="checkbox" id="x_htmlexplicit" onchange="buildXml()"><span class="ct"><code>ignoreHtmlTags=false</code><small>Emit the false value explicitly when the box above is off.</small></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOKEN PANEL ============ -->
+  <div class="panel" id="panel-token" style="display:none">
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">01</span>
+        <span class="section-title">Your credentials</span>
+        <span class="section-note">used locally only</span>
+      </div>
+      <p class="sub" style="font-size:13px;margin:-4px 0 14px">This builds the <code style="font-family:'JetBrains Mono',monospace;font-size:12px">getAuthenticationToken</code> request for you to run yourself. The token is valid for <strong>one hour</strong> and works for a <strong>single</strong> login. Your login and password are only used to assemble the request text below, inside your browser &mdash; this tool sends nothing on its own.</p>
+      <div class="grid g2">
+        <div class="field">
+          <label class="lbl" for="t_login">Login</label>
+          <input type="text" id="t_login" placeholder="application login" oninput="buildToken()">
+        </div>
+        <div class="field">
+          <label class="lbl" for="t_pass">Password</label>
+          <div style="position:relative">
+            <input type="password" id="t_pass" placeholder="application password" oninput="buildToken()" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink);background:#FBFCFD;border:1px solid var(--line-strong);border-radius:7px;padding:9px 64px 9px 11px;width:100%">
+            <button type="button" onclick="togglePass()" id="t_passbtn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:500;cursor:pointer;padding:4px 6px">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="t_endpoint">SOAP service endpoint</label>
+          <input type="text" id="t_endpoint" placeholder="https://app.form.com/..." oninput="buildToken()">
+          <span class="hint">Use the domain you log in with. Exact service path is in the v81 WSDL: <span style="color:var(--accent)">app.form.com/documentation/api/v81/index.jsp</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">02</span>
+        <span class="section-title">Request to run</span>
+      </div>
+      <div class="field" style="margin-bottom:16px">
+        <label class="lbl" style="margin-bottom:2px">SOAP envelope <button type="button" class="minibtn" onclick="copyText(soapBody,'SOAP request copied')">Copy</button></label>
+        <pre class="code" id="t_soap"></pre>
+      </div>
+      <div class="field">
+        <label class="lbl" style="margin-bottom:2px">curl command <button type="button" class="minibtn" onclick="copyText(curlCmd,'curl command copied')">Copy</button></label>
+        <pre class="code" id="t_curl"></pre>
+        <span class="hint">Some accounts require a specific <code style="font-family:'JetBrains Mono',monospace">SOAPAction</code> header &mdash; check the WSDL if you get a 500.</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <span class="section-num">03</span>
+        <span class="section-title">Paste the response</span>
+      </div>
+      <div class="field">
+        <label class="lbl" for="t_resp">Paste the full XML response (or just the token)</label>
+        <textarea id="t_resp" placeholder="&lt;return&gt;55**1731**5118**51&lt;/return&gt;" oninput="extractToken()" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink);background:#FBFCFD;border:1px solid var(--line-strong);border-radius:7px;padding:10px 11px;width:100%;min-height:84px;resize:vertical"></textarea>
+        <div id="t_result" style="display:none;margin-top:10px;align-items:center;gap:10px;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ OUTPUT ============ -->
+  <div class="out">
+    <div class="out-head">
+      <span class="out-title">Generated URL</span>
+      <div class="out-actions">
+        <button class="btn" onclick="resetAll()">Reset</button>
+        <button class="btn primary" onclick="copyUrl()">Copy URL</button>
+      </div>
+    </div>
+    <div class="url" id="urlOut"></div>
+    <div class="out-foot" id="urlFoot"></div>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:#E0A766"></i> parameter</span>
+    <span><i class="dot" style="background:#6FD2C0"></i> value</span>
+    <span><i class="dot" style="background:#C9636B"></i> placeholder — fill before using</span>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+  let activeTab = 'results';
+  let plainUrl = '';
+  let soapBody = '';
+  let curlCmd = '';
+
+  function switchTab(t){
+    activeTab = t;
+    document.getElementById('tab-results').setAttribute('aria-selected', t==='results');
+    document.getElementById('tab-xml').setAttribute('aria-selected', t==='xml');
+    document.getElementById('tab-token').setAttribute('aria-selected', t==='token');
+    document.getElementById('panel-results').style.display = t==='results' ? '' : 'none';
+    document.getElementById('panel-xml').style.display = t==='xml' ? '' : 'none';
+    document.getElementById('panel-token').style.display = t==='token' ? '' : 'none';
+    // the URL output card only applies to the two builder tabs
+    const onBuilder = t!=='token';
+    document.querySelector('.out').style.display = onBuilder ? '' : 'none';
+    document.querySelector('.legend').style.display = onBuilder ? '' : 'none';
+    if(t==='results') buildResults();
+    else if(t==='xml') buildXml();
+    else buildToken();
+  }
+
+  function toggleDomain(p){
+    const on = document.getElementById(p+'_customdom').checked;
+    document.getElementById(p+'_domwrap').style.display = on ? '' : 'none';
+    p==='r' ? buildResults() : buildXml();
+  }
+
+  function val(id){ const e=document.getElementById(id); return e ? e.value.trim() : ''; }
+  function checked(id){ const e=document.getElementById(id); return e ? e.checked : false; }
+
+  function domainFor(p){
+    if(checked(p+'_customdom')){
+      const d = val(p+'_domain');
+      return d || 'YOUR-CUSTOM-DOMAIN';
+    }
+    return 'app.form.com';
+  }
+
+  // render: array of {k, v, placeholder?} -> colored html + plain string
+  function render(base, params){
+    let html = '<span class="base">'+base+'</span><span class="q">?</span>';
+    let plain = base + '?';
+    params.forEach((p, i)=>{
+      if(i>0){ html+='<span class="amp">&amp;</span>'; plain+='&'; }
+      html += '<span class="key">'+p.k+'</span>';
+      plain += p.k;
+      if(p.v !== null && p.v !== undefined){
+        html += '<span class="eq">=</span>';
+        plain += '=';
+        const cls = p.placeholder ? 'ph' : 'val';
+        html += '<span class="'+cls+'">'+escapeHtml(p.v)+'</span>';
+        plain += p.v;
+      }
+    });
+    plainUrl = plain;
+    document.getElementById('urlOut').innerHTML = html;
+  }
+
+  function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  function setFoot(msgs){
+    const f = document.getElementById('urlFoot');
+    if(!msgs.length){ f.style.display='none'; return; }
+    f.style.display='flex';
+    f.innerHTML = msgs.join(' &nbsp;·&nbsp; ');
+  }
+
+  /* ---------- RESULTS ---------- */
+  function buildResults(){
+    const fmt = (document.querySelector('input[name=r_exportto]:checked')||{}).value || '3';
+    const isCSV = fmt==='3', isExcel = fmt==='1', isSPSS = fmt==='2';
+
+    // conditional enable/disable
+    setChkState('r_cf_wrap','r_compatible', isCSV);
+    setChkState('r_xs_wrap','r_excelsummary', isExcel);
+    setChkState('r_rbr_wrap','r_urltorbr', isCSV);
+    document.getElementById('r_encwrap').style.opacity = isSPSS ? '1':'.4';
+    document.getElementById('r_enc').disabled = !isSPSS;
+    const hdrSection = document.getElementById('r_headers_section');
+    hdrSection.style.opacity = isSPSS ? '.4':'1';
+    hdrSection.style.pointerEvents = isSPSS ? 'none':'auto';
+
+    // pw length hint
+    const pw = val('r_pw');
+    const pwHint = document.getElementById('r_pw_hint');
+    const pwInput = document.getElementById('r_pw');
+    if(pw && pw.length!==32){
+      pwHint.textContent = 'Currently '+pw.length+' characters — expected 32.';
+      pwHint.classList.add('warn'); pwInput.classList.add('bad');
+    } else {
+      pwHint.textContent = "The 32 characters following the report ID in the report URL.";
+      pwHint.classList.remove('warn'); pwInput.classList.remove('bad');
+    }
+
+    const base = 'https://'+domainFor('r')+'/servlet/ExportResults';
+    const params = [];
+    const missing = [];
+
+    const survey = val('r_survey');
+    params.push({k:'SurveyID', v: survey || 'XXXXXX', placeholder: !survey});
+    if(!survey) missing.push('SurveyID');
+
+    const report = val('r_report');
+    params.push({k:'ReportID', v: report || 'XXXXXX', placeholder: !report});
+    if(!report) missing.push('ReportID');
+
+    params.push({k:'pw', v: pw || 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX', placeholder: !pw});
+    if(!pw) missing.push('pw');
+
+    params.push({k:'exportTo', v: fmt});
+
+    const lv = val('r_lv');
+    if(lv) params.push({k:'labelsValues', v: lv});
+
+    if(isCSV && checked('r_compatible')) params.push({k:'compatibleFormat', v:'1'});
+    if(isExcel && checked('r_excelsummary')) params.push({k:'includeExcelSummary', v:null});
+    if(isSPSS){ const enc=val('r_enc'); if(enc) params.push({k:'Encoding', v:enc}); }
+    if(isCSV && checked('r_urltorbr')) params.push({k:'includeUrlToRBR', v:null});
+
+    if(!isSPSS){
+      const explicit = checked('r_explicitfalse');
+      document.querySelectorAll('.hdr').forEach(cb=>{
+        if(cb.checked) params.push({k:cb.dataset.k, v:'true'});
+        else if(explicit) params.push({k:cb.dataset.k, v:'false'});
+      });
+    }
+
+    const token = val('r_token');
+    params.push({k:'access_token', v: token || '', placeholder: !token});
+
+    render(base, params);
+
+    const msgs=[];
+    if(missing.length) msgs.push('<span style="color:#E08A8F">Fill in: '+missing.join(', ')+'</span>');
+    if(!token) msgs.push('append your access_token at the end');
+    if(isCSV && checked('r_compatible')) msgs.push('compatibleFormat changes column layout');
+    setFoot(msgs);
+  }
+
+  function setChkState(wrapId, inputId, enabled){
+    const w = document.getElementById(wrapId);
+    w.classList.toggle('disabled', !enabled);
+    if(!enabled) document.getElementById(inputId).checked = false;
+  }
+
+  /* ---------- XML ---------- */
+  function buildXml(){
+    const mode = (document.querySelector('input[name=x_mode]:checked')||{}).value || 'responses';
+    const isStruct = mode==='structure', isDM = mode==='dm';
+
+    // report selection only relevant for responses
+    document.getElementById('x_reportwrap').style.opacity = isStruct||isDM ? '.4':'1';
+    document.getElementById('x_reporttype').disabled = isStruct||isDM;
+    const rt = val('x_reporttype');
+    const customReport = rt==='custom' && !isStruct && !isDM;
+    document.getElementById('x_reportidwrap').style.display = customReport ? '' : 'none';
+
+    const base = 'https://'+domainFor('x')+'/servlet/ExportSurveyToXML/export';
+    const params = [];
+    const missing = [];
+
+    if(isStruct) params.push({k:'importSurveyStructure', v:'1'});
+    else params.push({k:'importResponses', v:'1'});
+
+    if(!isStruct) params.push({k:'completesOnly', v:(document.querySelector('input[name=x_completes]:checked')||{}).value||'true'});
+
+    params.push({k:'plain', v:(document.querySelector('input[name=x_plain]:checked')||{}).value||'1'});
+
+    const survey = val('x_survey');
+    params.push({k:'selectedSurveys', v: survey || 'XXXXXX', placeholder: !survey});
+    if(!survey) missing.push('selectedSurveys');
+
+    if(!isStruct && !isDM){
+      if(customReport){
+        let rid = val('x_reportid');
+        if(rid.includes(',')) rid = '('+rid.replace(/\s/g,'')+')';
+        params.push({k:'selectedReports', v: rid || 'XXXXXX', placeholder: !rid});
+      } else {
+        params.push({k:'selectedReports', v:'-1'});
+      }
+    }
+
+    if(isDM) params.push({k:'dm', v:'true'});
+
+    const snap = val('x_snapshot');
+    if(snap) params.push({k:'snapshotId', v:snap});
+
+    const from = val('x_from'), to = val('x_to'), fmt = val('x_fmt');
+    if(from) params.push({k:'dateFrom', v:from});
+    if(to) params.push({k:'dateTo', v:to});
+    if(fmt) params.push({k:'dateFormat', v:fmt});
+
+    const dm2 = val('x_datemod');
+    if(dm2) params.push({k:'dateModified', v:dm2});
+
+    if(checked('x_rbrlink')) params.push({k:'rbrLink', v:'true'});
+
+    // ignoreHtmlTags
+    if(checked('x_html')) params.push({k:'ignoreHtmlTags', v:'true'});
+    else if(checked('x_htmlexplicit')) params.push({k:'ignoreHtmlTags', v:'false'});
+
+    if(checked('x_uniqueurl')) params.push({k:'includeUniqueUrl', v:null});
+
+    const ver = val('x_ver');
+    if(ver) params.push({k:'ver', v:ver});
+
+    const token = val('x_token');
+    params.push({k:'access_token', v: token || '', placeholder: !token});
+
+    render(base, params);
+
+    const msgs=[];
+    if(missing.length) msgs.push('<span style="color:#E08A8F">Fill in: '+missing.join(', ')+'</span>');
+    msgs.push('XML export needs a live login session');
+    if(dm2 && (!from || !to || ver!=='latest')) msgs.push('dateModified needs dateFrom, dateTo & ver=latest');
+    setFoot(msgs);
+  }
+
+  /* ---------- shared ---------- */
+  function showToast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg||'Copied to clipboard';
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),1600);
+  }
+
+  function copyText(str, msg){
+    if(!str) return;
+    navigator.clipboard.writeText(str).then(()=>showToast(msg)).catch(()=>{
+      const ta=document.createElement('textarea');ta.value=str;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);showToast(msg);
+    });
+  }
+
+  /* ---------- GET TOKEN ---------- */
+  function togglePass(){
+    const i=document.getElementById('t_pass'), b=document.getElementById('t_passbtn');
+    if(i.type==='password'){ i.type='text'; b.textContent='Hide'; }
+    else { i.type='password'; b.textContent='Show'; }
+  }
+
+  function shEscape(s){ return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+
+  function buildToken(){
+    const login = val('t_login') || 'APPLICATION_LOGIN_HERE';
+    const pass  = val('t_pass')  || 'APPLICATION_PASSWORD_HERE';
+    const Lx = escapeHtml(login), Px = escapeHtml(pass);
+
+    soapBody =
+'<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:aut="http://authentication.v81.api.keysurvey.com">\n' +
+'   <soapenv:Header/>\n' +
+'   <soapenv:Body>\n' +
+'      <aut:getAuthenticationToken>\n' +
+'         <login>' + Lx + '</login>\n' +
+'         <password>' + Px + '</password>\n' +
+'      </aut:getAuthenticationToken>\n' +
+'   </soapenv:Body>\n' +
+'</soapenv:Envelope>';
+
+    const endpoint = val('t_endpoint') || 'https://app.form.com/<SOAP_SERVICE_ENDPOINT>';
+    curlCmd =
+'curl -X POST ' + shEscape(endpoint) + ' \\\n' +
+'  -H ' + shEscape('Content-Type: text/xml; charset=utf-8') + ' \\\n' +
+'  -H ' + shEscape('SOAPAction: ""') + ' \\\n' +
+'  --data ' + shEscape(soapBody);
+
+    document.getElementById('t_soap').textContent = soapBody;
+    document.getElementById('t_curl').textContent = curlCmd;
+  }
+
+  function extractToken(){
+    const raw = val('t_resp');
+    const box = document.getElementById('t_result');
+    if(!raw){ box.style.display='none'; return; }
+    let token = '';
+    const m = raw.match(/<return>([\s\S]*?)<\/return>/i);
+    if(m){ token = m[1].trim(); }
+    else if(!/[<>]/.test(raw)){ token = raw.trim(); } // pasted bare token
+    box.style.display='flex';
+    if(token){
+      document.getElementById('r_token').value = token;
+      document.getElementById('x_token').value = token;
+      buildResults(); buildXml();
+      box.innerHTML = '<div class="token-ok"><span>✓ Token applied to both export tabs:</span> <code>'+escapeHtml(token)+'</code></div>';
+    } else {
+      box.innerHTML = '<span class="token-bad">Couldn\'t find a token. Paste the full response or the value between &lt;return&gt; tags.</span>';
+    }
+  }
+
+  /* ---------- shared ---------- */
+  function copyUrl(){
+    copyText(plainUrl, 'URL copied to clipboard');
+  }
+
+  function resetAll(){
+    document.querySelectorAll('input[type=text]').forEach(i=>i.value='');
+    document.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);
+    document.querySelector('input[name=r_exportto][value="3"]').checked=true;
+    document.querySelector('input[name=x_mode][value="responses"]').checked=true;
+    document.querySelector('input[name=x_plain][value="1"]').checked=true;
+    document.querySelector('input[name=x_completes][value="true"]').checked=true;
+    document.getElementById('r_lv').value='3';
+    document.getElementById('x_ver').value='';
+    document.getElementById('x_datemod').value='';
+    document.getElementById('x_reporttype').value='-1';
+    document.getElementById('r_domwrap').style.display='none';
+    document.getElementById('x_domwrap').style.display='none';
+    document.getElementById('t_result').style.display='none';
+    document.getElementById('t_pass').type='password';
+    document.getElementById('t_passbtn').textContent='Show';
+    buildToken();
+    activeTab==='results'?buildResults():(activeTab==='xml'?buildXml():buildToken());
+  }
+
+  // X custom report toggle binding
+  document.getElementById('x_reporttype').addEventListener('change', buildXml);
+
+  buildToken();
+  buildResults();
+</script>
+</body>
+</html>
